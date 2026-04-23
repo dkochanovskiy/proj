@@ -2,7 +2,6 @@ package org.dojo.proj.service;
 
 import org.dojo.proj.entity.Department;
 import org.dojo.proj.repository.DepartmentRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -10,15 +9,14 @@ import java.util.List;
 @Service
 public class DepartmentService {
 
-    @Autowired
-    private DepartmentRepository departmentRepository;
+    private final DepartmentRepository departmentRepository;
+
+    public DepartmentService(DepartmentRepository departmentRepository) {
+
+        this.departmentRepository = departmentRepository;
+    }
 
     public Department createDepartment(Department department) {
-
-        if (department.getName() == null || department.getName().trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Название отдела обязательно");
-        }
 
         return departmentRepository.save(department);
     }

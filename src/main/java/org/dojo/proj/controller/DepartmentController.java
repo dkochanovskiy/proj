@@ -1,92 +1,63 @@
 package org.dojo.proj.controller;
 
+import jakarta.validation.Valid;
 import org.dojo.proj.entity.Department;
+import org.dojo.proj.entity.dto.DepartmentDTO;
 import org.dojo.proj.service.DepartmentService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/departments")
 public class DepartmentController {
 
-    @Autowired
-    private DepartmentService departmentService;
+    private final DepartmentService departmentService;
+
+    public DepartmentController(DepartmentService departmentService) {
+
+        this.departmentService = departmentService;
+    }
 
     @PostMapping
-    public ResponseEntity<?> createDepartment(@RequestBody Department department) {
+    public ResponseEntity<DepartmentDTO> createDepartment(@Valid @RequestBody DepartmentDTO requestDTO) {
 
-        try {
+        Department department = new Department();
+        department.setName(requestDTO.name());
 
-            Department saved = departmentService.createDepartment(department);
+        Department savedDepartment = departmentService.createDepartment(department);
 
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (IllegalArgumentException e) {
+        DepartmentDTO responseDTO = new DepartmentDTO(
+                savedDepartment.getName()
+        );
 
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.status(201).body(responseDTO);
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllDepartments() {
+    public ResponseEntity<List<Department>> getAllDepartments() {
 
-        List<Department> departments = departmentService.getAllDepartments();
-
-        if (departments.isEmpty()) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "Отделы не найдены"));
-        }
-
-        return ResponseEntity.ok(departments);
+        return ResponseEntity.ok(departmentService.getAllDepartments());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getDepartmentById(@PathVariable Long id) {
+    public ResponseEntity<Department> getDepartmentById(@PathVariable Long id) {
 
-        try {
-
-            Department department = departmentService.getDepartmentById(id);
-
-            return ResponseEntity.ok(department);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(departmentService.getDepartmentById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateDepartment(@PathVariable Long id, @RequestBody Department department) {
+    public ResponseEntity<Department> updateDepartment(@PathVariable Long id, @RequestBody Department department) {
 
-        try {
-
-            Department updated = departmentService.updateDepartment(id, department);
-
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(departmentService.updateDepartment(id, department));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteDepartment(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteDepartment(@PathVariable Long id) {
 
-        try {
+        departmentService.deleteDepartment(id);
 
-            departmentService.deleteDepartment(id);
-
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.noContent().build();
     }
 }

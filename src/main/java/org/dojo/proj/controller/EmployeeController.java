@@ -1,152 +1,114 @@
 package org.dojo.proj.controller;
 
+import jakarta.validation.Valid;
+import org.dojo.proj.entity.Department;
 import org.dojo.proj.entity.Employee;
+import org.dojo.proj.entity.dto.EmployeeDTO;
 import org.dojo.proj.projection.EmployeeProjection;
 import org.dojo.proj.service.EmployeeService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/employees")
 public class EmployeeController {
 
-    @Autowired
-    private EmployeeService employeeService;
+    private final EmployeeService employeeService;
+
+    public EmployeeController(EmployeeService employeeService) {
+
+        this.employeeService = employeeService;
+    }
 
     @PostMapping
-    public ResponseEntity<?> createEmployee(@RequestBody Employee employee,
-                                            @RequestParam Long departmentId) {
-        try {
+    public ResponseEntity<EmployeeDTO> createEmployee(@Valid @RequestBody EmployeeDTO employeeDTO) {
 
-            Employee saved = employeeService.createEmployee(employee, departmentId);
+        Employee employee = employeeService.convertToEntity(employeeDTO);
+        Employee savedEmployee = employeeService.createEmployee(employee, employeeDTO.departmentId());
+        EmployeeDTO responseDTO = employeeService.convertToDTO(savedEmployee);
 
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(responseDTO);
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllEmployees() {
+    public ResponseEntity<List<Employee>> getAllEmployees() {
 
-        try {
+        List<Employee> employees = employeeService.getAllEmployees();
 
-            List<Employee> employees = employeeService.getAllEmployees();
-
-            return ResponseEntity.ok(employees);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", e.getMessage()));
-        }
+        return ResponseEntity.ok(employees);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getEmployeeById(@PathVariable Long id) {
+    public ResponseEntity<Employee> getEmployeeById(@PathVariable Long id) {
 
-        try {
-
-            Employee employee = employeeService.getEmployeeById(id);
-
-            return ResponseEntity.ok(employee);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
     @GetMapping("/department/{departmentId}")
-    public ResponseEntity<?> getEmployeesByDepartment(@PathVariable Long departmentId) {
+    public ResponseEntity<List<Employee>> getEmployeesByDepartment(@PathVariable Long departmentId) {
 
-        try {
-
-            List<Employee> employees = employeeService.getEmployeesByDepartment(departmentId);
-
-            return ResponseEntity.ok(employees);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(employeeService.getEmployeesByDepartment(departmentId));
     }
 
     @GetMapping("/projections")
-    public ResponseEntity<?> getAllProjections() {
+    public ResponseEntity<List<EmployeeProjection>> getAllProjections() {
 
-        List<EmployeeProjection> projections = employeeService.getAllEmployeeProjections();
-
-        if (projections.isEmpty()) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "Сотрудники не найдены"));
-        }
-
-        return ResponseEntity.ok(projections);
+        return ResponseEntity.ok(employeeService.getAllEmployeeProjections());
     }
 
     @GetMapping("/projections/department/{departmentId}")
-    public ResponseEntity<?> getProjectionsByDepartment(@PathVariable Long departmentId) {
+    public ResponseEntity<List<EmployeeProjection>> getProjectionsByDepartment(@PathVariable Long departmentId) {
 
-        List<EmployeeProjection> projections = employeeService.getEmployeeProjectionsByDepartment(departmentId);
-
-        if (projections.isEmpty()) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "Сотрудники в отделе не найдены"));
-        }
-
-        return ResponseEntity.ok(projections);
+        return ResponseEntity.ok(employeeService.getEmployeeProjectionsByDepartment(departmentId));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateEmployee(@PathVariable Long id, @RequestBody Employee employee) {
+    public ResponseEntity<EmployeeDTO> updateEmployee(@PathVariable Long id, @Valid @RequestBody EmployeeDTO employeeDTO) {
 
-        try {
+        Employee employee = new Employee();
+        employee.setFirstName(employeeDTO.firstName());
+        employee.setLastName(employeeDTO.lastName());
+        employee.setPosition(employeeDTO.position());
+        employee.setSalary(employeeDTO.salary());
 
-            Employee updated = employeeService.updateEmployee(id, employee);
+        if (employeeDTO.departmentId() != null) {
 
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
+            Department department = new Department();
+            department.setId(employeeDTO.departmentId());
+            employee.setDepartment(department);
         }
+
+        Employee updatedEmployee = employeeService.updateEmployee(id, employee);
+
+        EmployeeDTO responseDTO = new EmployeeDTO(
+                updatedEmployee.getFirstName(),
+                updatedEmployee.getLastName(),
+                updatedEmployee.getPosition(),
+                updatedEmployee.getSalary(),
+                updatedEmployee.getDepartment() != null ? updatedEmployee.getDepartment().getId() : null,
+                updatedEmployee.getDepartment() != null ? updatedEmployee.getDepartment().getName() : null
+        );
+
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PatchMapping("/{id}/department")
-    public ResponseEntity<?> updateEmployeeDepartment(@PathVariable Long id,
+    public ResponseEntity<EmployeeDTO> updateEmployeeDepartment(@PathVariable Long id,
                                                       @RequestParam Long departmentId) {
 
-        try {
+        Employee updatedEmployee = employeeService.updateEmployeeDepartment(id, departmentId);
 
-            Employee updated = employeeService.updateEmployeeDepartment(id, departmentId);
-
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(employeeService.convertToDTO(updatedEmployee));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteEmployee(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
 
-        try {
+        employeeService.deleteEmployee(id);
 
-            employeeService.deleteEmployee(id);
-
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        }
+        return ResponseEntity.noContent().build();
     }
 }

@@ -2,10 +2,10 @@ package org.dojo.proj.service;
 
 import org.dojo.proj.entity.Department;
 import org.dojo.proj.entity.Employee;
+import org.dojo.proj.entity.dto.EmployeeDTO;
 import org.dojo.proj.projection.EmployeeProjection;
 import org.dojo.proj.repository.DepartmentRepository;
 import org.dojo.proj.repository.EmployeeRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -14,33 +14,17 @@ import java.util.List;
 @Service
 public class EmployeeService {
 
-    @Autowired
-    private EmployeeRepository employeeRepository;
+    private final EmployeeRepository employeeRepository;
 
-    @Autowired
-    private DepartmentRepository departmentRepository;
+    private final DepartmentRepository departmentRepository;
+
+    public EmployeeService(EmployeeRepository employeeRepository, DepartmentRepository departmentRepository) {
+
+        this.employeeRepository = employeeRepository;
+        this.departmentRepository = departmentRepository;
+    }
 
     public Employee createEmployee(Employee employee, Long departmentId) {
-
-        if (employee.getFirstName() == null || employee.getFirstName().trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Имя обязательно");
-        }
-
-        if (employee.getLastName() == null || employee.getLastName().trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Фамилия обязательна");
-        }
-
-        if (employee.getPosition() == null || employee.getPosition().trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Должность обязательна");
-        }
-
-        if (employee.getSalary() == null || employee.getSalary().compareTo(BigDecimal.ZERO) <= 0) {
-
-            throw new IllegalArgumentException("Зарплата должна быть больше 0");
-        }
 
         Department department = departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new RuntimeException("Отдел не найден с id: " + departmentId));
@@ -127,5 +111,28 @@ public class EmployeeService {
         Employee employee = getEmployeeById(id);
 
         employeeRepository.delete(employee);
+    }
+
+    public Employee convertToEntity(EmployeeDTO dto) {
+
+        Employee employee = new Employee();
+        employee.setFirstName(dto.firstName());
+        employee.setLastName(dto.lastName());
+        employee.setPosition(dto.position());
+        employee.setSalary(dto.salary());
+
+        return employee;
+    }
+
+    public EmployeeDTO convertToDTO(Employee employee) {
+
+        return new EmployeeDTO(
+                employee.getFirstName(),
+                employee.getLastName(),
+                employee.getPosition(),
+                employee.getSalary(),
+                employee.getDepartment() != null ? employee.getDepartment().getId() : null,
+                employee.getDepartment() != null ? employee.getDepartment().getName() : null
+        );
     }
 }
