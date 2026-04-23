@@ -52,19 +52,28 @@ public class EmployeeService {
                 .orElseThrow(() -> new RuntimeException("Сотрудник не найден с id: " + id));
     }
 
-    public List<Employee> getEmployeesByDepartment(Long departmentId) {
+    public String getEmployeeFullName(Long id) {
 
-        return employeeRepository.findByDepartmentId(departmentId);
+        EmployeeProjection projection = employeeRepository.findFullNameById(id)
+                .orElseThrow(() -> new RuntimeException("Сотрудник не найден"));
+
+        return projection.getFullName();
     }
 
-    public List<EmployeeProjection> getAllEmployeeProjections() {
+    public String getEmployeePosition(Long id) {
 
-        return employeeRepository.findAllEmployeeProjections();
+        EmployeeProjection projection = employeeRepository.findPositionById(id)
+                .orElseThrow(() -> new RuntimeException("Сотрудник не найден"));
+
+        return projection.getPosition();
     }
 
-    public List<EmployeeProjection> getEmployeeProjectionsByDepartment(Long departmentId) {
+    public String getEmployeeDepartmentName(Long id) {
 
-        return employeeRepository.findEmployeeProjectionsByDepartmentId(departmentId);
+        EmployeeProjection projection = employeeRepository.findDepartmentNameById(id)
+                .orElseThrow(() -> new RuntimeException("Сотрудник не найден"));
+
+        return projection.getDepartmentName();
     }
 
     public Employee updateEmployee(Long id, Employee employeeDetails) {

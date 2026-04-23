@@ -28,9 +28,7 @@ public class DepartmentController {
 
         Department savedDepartment = departmentService.createDepartment(department);
 
-        DepartmentDTO responseDTO = new DepartmentDTO(
-                savedDepartment.getName()
-        );
+        DepartmentDTO responseDTO = new DepartmentDTO(savedDepartment.getName());
 
         return ResponseEntity.status(201).body(responseDTO);
     }

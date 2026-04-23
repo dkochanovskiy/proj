@@ -4,13 +4,13 @@ import jakarta.validation.Valid;
 import org.dojo.proj.entity.Department;
 import org.dojo.proj.entity.Employee;
 import org.dojo.proj.entity.dto.EmployeeDTO;
-import org.dojo.proj.projection.EmployeeProjection;
 import org.dojo.proj.service.EmployeeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/employees")
@@ -36,9 +36,7 @@ public class EmployeeController {
     @GetMapping
     public ResponseEntity<List<Employee>> getAllEmployees() {
 
-        List<Employee> employees = employeeService.getAllEmployees();
-
-        return ResponseEntity.ok(employees);
+        return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
     @GetMapping("/{id}")
@@ -47,26 +45,27 @@ public class EmployeeController {
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
-    @GetMapping("/department/{departmentId}")
-    public ResponseEntity<List<Employee>> getEmployeesByDepartment(@PathVariable Long departmentId) {
+    @GetMapping("/{id}/fullname")
+    public ResponseEntity<Map<String, String>> getFullName(@PathVariable Long id) {
 
-        return ResponseEntity.ok(employeeService.getEmployeesByDepartment(departmentId));
+        return ResponseEntity.ok(Map.of("fullName", employeeService.getEmployeeFullName(id)));
     }
 
-    @GetMapping("/projections")
-    public ResponseEntity<List<EmployeeProjection>> getAllProjections() {
+    @GetMapping("/{id}/position")
+    public ResponseEntity<Map<String, String>> getPosition(@PathVariable Long id) {
 
-        return ResponseEntity.ok(employeeService.getAllEmployeeProjections());
+        return ResponseEntity.ok(Map.of("position", employeeService.getEmployeePosition(id)));
     }
 
-    @GetMapping("/projections/department/{departmentId}")
-    public ResponseEntity<List<EmployeeProjection>> getProjectionsByDepartment(@PathVariable Long departmentId) {
+    @GetMapping("/{id}/department")
+    public ResponseEntity<Map<String, String>> getDepartmentName(@PathVariable Long id) {
 
-        return ResponseEntity.ok(employeeService.getEmployeeProjectionsByDepartment(departmentId));
+        return ResponseEntity.ok(Map.of("departmentName", employeeService.getEmployeeDepartmentName(id)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EmployeeDTO> updateEmployee(@PathVariable Long id, @Valid @RequestBody EmployeeDTO employeeDTO) {
+    public ResponseEntity<EmployeeDTO> updateEmployee(@PathVariable Long id,
+                                                      @Valid @RequestBody EmployeeDTO employeeDTO) {
 
         Employee employee = new Employee();
         employee.setFirstName(employeeDTO.firstName());
